@@ -2,18 +2,25 @@
   "use strict";
 
   var DURATION_MS = 12500;
-  var FADE_MS = 450;
+  var FADE_MS = 550;
+
+  var EARTH = { x: 168, y: 142, r: 46 };
+  var EARTH_ORBIT = 72;
+  var MOON = { x: 598, y: 118, r: 24 };
+  var MOON_ORBIT = 40;
 
   var stage = null;
   var svg = null;
   var hotspot = null;
   var rafId = 0;
   var fadeTimer = 0;
+  var fadeInTimer = 0;
   var startedAt = 0;
   var playing = false;
   var pathPoints = [];
   var pathLengths = [];
   var totalLength = 0;
+  var phaseEnds = [0, 0, 0, 0];
 
   function el(name, attrs) {
     var node = document.createElementNS("http://www.w3.org/2000/svg", name);
@@ -36,57 +43,88 @@
     pathLengths.push(totalLength);
   }
 
+  function orbitPoint(center, radius, theta) {
+    return [
+      center.x + radius * Math.cos(theta),
+      center.y - radius * Math.sin(theta)
+    ];
+  }
+
+  function cubic(p0, p1, p2, p3, steps) {
+    for (var i = 1; i <= steps; i++) {
+      var t = i / steps;
+      var u = 1 - t;
+      addPoint(
+        u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0],
+        u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1]
+      );
+    }
+  }
+
   function buildPath() {
     pathPoints = [];
     pathLengths = [];
     totalLength = 0;
 
-    var earth = { x: 196, y: 162 };
-    var moon = { x: 592, y: 136 };
+    // Clockwise parking orbit. At the top, clockwise motion heads right, toward the Moon.
+    var joinTheta = Math.PI / 2;
+    var join = orbitPoint(EARTH, EARTH_ORBIT, joinTheta);
+    var joinTangent = [1, 0];
 
-    // Launch: climb off Earth toward a short parking orbit.
-    for (var i = 0; i <= 18; i++) {
-      var t = i / 18;
-      addPoint(
-        earth.x + 46 + t * 18,
-        earth.y + 8 - t * 52
-      );
-    }
+    var launch = [
+      EARTH.x + EARTH.r * Math.cos(-0.35),
+      EARTH.y - EARTH.r * Math.sin(-0.35)
+    ];
+    addPoint(launch[0], launch[1]);
+    cubic(
+      launch,
+      [launch[0] + 28, launch[1] - 8],
+      [join[0] - 36, join[1]],
+      join,
+      28
+    );
+    phaseEnds[0] = totalLength;
 
-    // Short Earth orbit, about one and a quarter turns.
-    for (var a = 0; a <= 78; a++) {
-      var ang = -Math.PI / 2 + (a / 78) * Math.PI * 2.25;
-      addPoint(
-        earth.x + Math.cos(ang) * 78,
-        earth.y + Math.sin(ang) * 52
-      );
+    // One clean clockwise orbit, returning to the top heading right.
+    var steps = 96;
+    for (var i = 1; i <= steps; i++) {
+      var theta = joinTheta - (i / steps) * Math.PI * 2;
+      var p = orbitPoint(EARTH, EARTH_ORBIT, theta);
+      addPoint(p[0], p[1]);
     }
+    phaseEnds[1] = totalLength;
 
-    // Curved transfer toward the Moon.
-    var start = pathPoints[pathPoints.length - 1];
-    var end = [moon.x - 46, moon.y + 8];
-    for (var s = 1; s <= 70; s++) {
-      var u = s / 70;
-      var cx = 390;
-      var cy = 42;
-      var x = (1 - u) * (1 - u) * start[0] + 2 * (1 - u) * u * cx + u * u * end[0];
-      var y = (1 - u) * (1 - u) * start[1] + 2 * (1 - u) * u * cy + u * u * end[1];
-      addPoint(x, y);
-    }
+    // Tangential departure into a transfer arc, arriving tangent to lunar orbit.
+    // Arrive at the top of the lunar orbit, where clockwise motion also heads right.
+    var entryTheta = Math.PI / 2;
+    var entry = orbitPoint(MOON, MOON_ORBIT, entryTheta);
+    var depart = orbitPoint(EARTH, EARTH_ORBIT, joinTheta);
+    cubic(
+      depart,
+      [depart[0] + 170, depart[1] - 8],
+      [entry[0] - 170, entry[1] - 8],
+      entry,
+      80
+    );
+    phaseEnds[2] = totalLength;
 
-    // Enter lunar orbit and circle the Moon.
-    for (var b = 0; b <= 64; b++) {
-      var mang = Math.PI + (b / 64) * Math.PI * 2.15;
-      addPoint(
-        moon.x + Math.cos(mang) * 48,
-        moon.y + Math.sin(mang) * 34
-      );
+    // Smooth entry, then a little more than one lunar orbit.
+    var moonSteps = 78;
+    for (var m = 1; m <= moonSteps; m++) {
+      var mt = entryTheta - (m / moonSteps) * Math.PI * 2.15;
+      var mp = orbitPoint(MOON, MOON_ORBIT, mt);
+      addPoint(mp[0], mp[1]);
     }
+    phaseEnds[3] = totalLength;
   }
 
   function pointAt(distance) {
     if (!pathPoints.length) return [0, 0, 0];
-    if (distance <= 0) return [pathPoints[0][0], pathPoints[0][1], 0];
+    if (distance <= 0) {
+      var first = pathPoints[0];
+      var second = pathPoints[1] || first;
+      return [first[0], first[1], Math.atan2(second[1] - first[1], second[0] - first[0])];
+    }
     if (distance >= totalLength) {
       var last = pathPoints[pathPoints.length - 1];
       var prev = pathPoints[pathPoints.length - 2] || last;
@@ -98,10 +136,11 @@
     var p1 = pathPoints[i];
     var span = pathLengths[i] - pathLengths[i - 1] || 1;
     var t = (distance - pathLengths[i - 1]) / span;
+    var look = pathPoints[Math.min(pathPoints.length - 1, i + 2)];
     return [
       p0[0] + (p1[0] - p0[0]) * t,
       p0[1] + (p1[1] - p0[1]) * t,
-      Math.atan2(p1[1] - p0[1], p1[0] - p0[0])
+      Math.atan2(look[1] - p0[1], look[0] - p0[0])
     ];
   }
 
@@ -118,13 +157,13 @@
     return d;
   }
 
-  function label(text, x, y) {
+  function label(text, x, y, size) {
     var node = el("text", {
       x: String(x),
       y: String(y),
-      fill: "#d7ecff",
-      "font-size": "15",
-      "font-weight": "500",
+      fill: "#f4fbff",
+      "font-size": String(size),
+      "font-weight": "600",
       "text-anchor": "middle",
       direction: "rtl"
     });
@@ -136,85 +175,124 @@
     while (svg.firstChild) svg.removeChild(svg.firstChild);
 
     var defs = el("defs");
-    var earthGrad = el("radialGradient", { id: "earth-grad", cx: "35%", cy: "32%", r: "70%" });
-    earthGrad.appendChild(el("stop", { offset: "0%", "stop-color": "#7ec8ff" }));
-    earthGrad.appendChild(el("stop", { offset: "55%", "stop-color": "#1d78c8" }));
-    earthGrad.appendChild(el("stop", { offset: "100%", "stop-color": "#0b3d78" }));
-    defs.appendChild(earthGrad);
-    var moonGrad = el("radialGradient", { id: "moon-grad", cx: "35%", cy: "30%", r: "75%" });
-    moonGrad.appendChild(el("stop", { offset: "0%", "stop-color": "#f4f7fb" }));
-    moonGrad.appendChild(el("stop", { offset: "70%", "stop-color": "#c5ced8" }));
-    moonGrad.appendChild(el("stop", { offset: "100%", "stop-color": "#8e99a6" }));
-    defs.appendChild(moonGrad);
+    var earthClip = el("clipPath", { id: "earth-clip" });
+    earthClip.appendChild(el("circle", { cx: String(EARTH.x), cy: String(EARTH.y), r: String(EARTH.r) }));
+    defs.appendChild(earthClip);
+    var moonClip = el("clipPath", { id: "moon-clip" });
+    moonClip.appendChild(el("circle", { cx: String(MOON.x), cy: String(MOON.y), r: String(MOON.r) }));
+    defs.appendChild(moonClip);
+
+    var glow = el("radialGradient", { id: "engine-glow", cx: "50%", cy: "50%", r: "50%" });
+    glow.appendChild(el("stop", { offset: "0%", "stop-color": "#fff4c8" }));
+    glow.appendChild(el("stop", { offset: "45%", "stop-color": "#ffb347" }));
+    glow.appendChild(el("stop", { offset: "100%", "stop-color": "rgba(255,120,40,0)" }));
+    defs.appendChild(glow);
     svg.appendChild(defs);
 
-    var stars = el("g", { opacity: "0.75" });
-    var starSeed = [
-      [36, 24], [90, 48], [140, 18], [250, 32], [330, 16], [410, 42],
-      [470, 22], [540, 36], [700, 26], [730, 70], [48, 268], [712, 274],
-      [28, 150], [742, 188], [300, 286], [500, 278], [180, 40], [640, 250]
-    ];
-    starSeed.forEach(function (s, i) {
+    var stars = el("g", { opacity: "0.8" });
+    [[28, 22], [86, 48], [140, 18], [250, 30], [340, 16], [430, 40], [510, 20], [700, 28], [730, 70], [40, 250], [720, 248], [360, 250], [500, 246]].forEach(function (s, i) {
       stars.appendChild(el("circle", {
         cx: String(s[0]),
         cy: String(s[1]),
-        r: i % 4 === 0 ? "1.6" : "1.1",
+        r: i % 3 === 0 ? "1.5" : "1",
         fill: "#d7ecff"
       }));
     });
     svg.appendChild(stars);
 
-    svg.appendChild(el("circle", { cx: "196", cy: "162", r: "52", fill: "none", stroke: "rgba(120,200,255,0.28)", "stroke-width": "8" }));
-    svg.appendChild(el("circle", { cx: "196", cy: "162", r: "44", fill: "url(#earth-grad)" }));
-    svg.appendChild(el("ellipse", { cx: "182", cy: "150", rx: "16", ry: "11", fill: "#3f9a62", opacity: "0.95" }));
-    svg.appendChild(el("ellipse", { cx: "214", cy: "172", rx: "13", ry: "9", fill: "#2f8a56", opacity: "0.9" }));
-    svg.appendChild(el("ellipse", { cx: "188", cy: "180", rx: "10", ry: "7", fill: "#57b56f", opacity: "0.85" }));
-    svg.appendChild(el("circle", { cx: "196", cy: "162", r: "44", fill: "none", stroke: "#b7e2ff", "stroke-width": "1.6" }));
+    svg.appendChild(el("circle", {
+      cx: String(EARTH.x),
+      cy: String(EARTH.y),
+      r: String(EARTH.r + 5),
+      fill: "none",
+      stroke: "rgba(130, 200, 255, 0.35)",
+      "stroke-width": "6"
+    }));
+    svg.appendChild(el("image", {
+      href: "media/earth.jpg",
+      x: String(EARTH.x - EARTH.r),
+      y: String(EARTH.y - EARTH.r),
+      width: String(EARTH.r * 2),
+      height: String(EARTH.r * 2),
+      "clip-path": "url(#earth-clip)",
+      preserveAspectRatio: "xMidYMid slice"
+    }));
 
-    svg.appendChild(el("circle", { cx: "592", cy: "136", r: "23", fill: "url(#moon-grad)" }));
-    svg.appendChild(el("circle", { cx: "584", cy: "130", r: "4.5", fill: "#9aa6b2" }));
-    svg.appendChild(el("circle", { cx: "600", cy: "144", r: "3.2", fill: "#8d99a6" }));
-    svg.appendChild(el("circle", { cx: "596", cy: "126", r: "2.2", fill: "#a7b1bc" }));
-    svg.appendChild(el("circle", { cx: "592", cy: "136", r: "23", fill: "none", stroke: "#eef4fa", "stroke-width": "1.4" }));
+    svg.appendChild(el("image", {
+      href: "media/moon.jpg",
+      x: String(MOON.x - MOON.r),
+      y: String(MOON.y - MOON.r),
+      width: String(MOON.r * 2),
+      height: String(MOON.r * 2),
+      "clip-path": "url(#moon-clip)",
+      preserveAspectRatio: "xMidYMid slice"
+    }));
 
-    var trail = el("path", {
+    svg.appendChild(el("path", {
       id: "trajectory-trail",
       d: "",
       fill: "none",
-      stroke: "#7fd0ff",
-      "stroke-width": "2.4",
+      stroke: "#8fd8ff",
+      "stroke-width": "2.6",
       "stroke-linecap": "round",
       "stroke-linejoin": "round"
-    });
-    svg.appendChild(trail);
+    }));
 
     var craft = el("g", { id: "trajectory-craft" });
-    craft.appendChild(el("polygon", {
+    craft.appendChild(el("ellipse", {
       id: "trajectory-flame",
-      points: "-8,-3 -16,0 -8,3",
-      fill: "#ffb347"
+      cx: "-22",
+      cy: "0",
+      rx: "16",
+      ry: "6",
+      fill: "url(#engine-glow)"
     }));
     craft.appendChild(el("polygon", {
-      points: "12,0 -8,-5.5 -5,0 -8,5.5",
+      points: "-8,-5 -16,-11 -6,-4",
+      fill: "#d7e7f5"
+    }));
+    craft.appendChild(el("polygon", {
+      points: "-8,5 -16,11 -6,4",
+      fill: "#d7e7f5"
+    }));
+    craft.appendChild(el("rect", {
+      x: "-10",
+      y: "-5.5",
+      width: "20",
+      height: "11",
+      rx: "4",
       fill: "#f7fbff",
-      stroke: "#8fd4ff",
+      stroke: "#9fd4ff",
       "stroke-width": "1"
     }));
-    craft.appendChild(el("circle", { cx: "1", cy: "0", r: "1.8", fill: "#3aa0e0" }));
+    craft.appendChild(el("polygon", {
+      points: "10,-5.2 20,0 10,5.2",
+      fill: "#eef6ff",
+      stroke: "#9fd4ff",
+      "stroke-width": "1"
+    }));
+    craft.appendChild(el("circle", { cx: "2", cy: "0", r: "2.4", fill: "#2f8fd0" }));
+    craft.appendChild(el("rect", {
+      x: "-12",
+      y: "-3.2",
+      width: "3",
+      height: "6.4",
+      rx: "1",
+      fill: "#ffb347"
+    }));
     svg.appendChild(craft);
 
-    svg.appendChild(label("כדור הארץ", 196, 228));
-    svg.appendChild(label("הירח", 592, 180));
-    var phase = label("שיגור", 380, 32);
+    svg.appendChild(label("כדור הארץ", EARTH.x, 246, 22));
+    svg.appendChild(label("הירח", MOON.x, 196, 22));
+    var phase = label("שיגור", 380, 32, 28);
     phase.setAttribute("id", "trajectory-phase");
-    phase.setAttribute("font-size", "18");
     svg.appendChild(phase);
   }
 
-  function phaseName(progress) {
-    if (progress < 0.16) return "שיגור";
-    if (progress < 0.40) return "מסלול סביב כדור הארץ";
-    if (progress < 0.74) return "מסלול אל הירח";
+  function phaseName(distance) {
+    if (distance < phaseEnds[0]) return "שיגור";
+    if (distance < phaseEnds[1]) return "מסלול סביב כדור הארץ";
+    if (distance < phaseEnds[2]) return "מסלול אל הירח";
     return "מסלול סביב הירח";
   }
 
@@ -228,9 +306,12 @@
     if (!trail || !craft) return;
     trail.setAttribute("d", pathUntil(distance));
     var p = pointAt(distance);
-    craft.setAttribute("transform", "translate(" + p[0].toFixed(1) + " " + p[1].toFixed(1) + ") rotate(" + (p[2] * 180 / Math.PI).toFixed(1) + ")");
-    if (flame) flame.setAttribute("opacity", progress < 0.18 ? "1" : "0.25");
-    if (phase) phase.textContent = phaseName(progress);
+    craft.setAttribute(
+      "transform",
+      "translate(" + p[0].toFixed(1) + " " + p[1].toFixed(1) + ") rotate(" + (p[2] * 180 / Math.PI).toFixed(1) + ") scale(1.28)"
+    );
+    if (flame) flame.setAttribute("opacity", progress < 0.2 ? "1" : "0.72");
+    if (phase) phase.textContent = phaseName(distance);
   }
 
   function stopLoop() {
@@ -242,6 +323,10 @@
       clearTimeout(fadeTimer);
       fadeTimer = 0;
     }
+    if (fadeInTimer) {
+      clearTimeout(fadeInTimer);
+      fadeInTimer = 0;
+    }
   }
 
   function hide() {
@@ -249,13 +334,14 @@
     playing = false;
     if (!stage) return;
     stage.classList.remove("is-fading");
+    stage.classList.remove("is-on");
     stage.hidden = true;
-    stage.style.opacity = "";
   }
 
   function finish() {
     playing = false;
     if (!stage) return;
+    stage.classList.remove("is-on");
     stage.classList.add("is-fading");
     fadeTimer = setTimeout(hide, FADE_MS);
   }
@@ -278,9 +364,12 @@
     playing = true;
     stage.hidden = false;
     stage.classList.remove("is-fading");
-    stage.style.opacity = "1";
+    stage.classList.remove("is-on");
     drawScene();
     render(0);
+    fadeInTimer = setTimeout(function () {
+      if (stage) stage.classList.add("is-on");
+    }, 20);
     startedAt = performance.now();
     rafId = requestAnimationFrame(tick);
   }

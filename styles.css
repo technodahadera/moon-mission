@@ -87,10 +87,20 @@ html, body {
 .earth-hotspot,
 .trajectory-stage {
   position: absolute;
+}
+
+.earth-hotspot {
   left: calc(2442 / 5760 * 100%);
   top: calc(208 / 1080 * 100%);
   width: calc(760 / 5760 * 100%);
   height: calc(306 / 1080 * 100%);
+}
+
+.trajectory-stage {
+  left: calc(2446 / 5760 * 100%);
+  top: calc(210 / 1080 * 100%);
+  width: calc(752 / 5760 * 100%);
+  height: calc(292 / 1080 * 100%);
 }
 
 .earth-hotspot {
@@ -104,20 +114,42 @@ html, body {
 
 .earth-hotspot-hint {
   position: absolute;
-  right: 4.5%;
-  bottom: 8%;
-  width: clamp(10px, 1.6vh, 18px);
-  height: clamp(10px, 1.6vh, 18px);
-  border-radius: 50%;
-  border: 2px solid rgba(140, 210, 255, 0.85);
-  box-shadow: 0 0 10px rgba(90, 180, 255, 0.55);
-  animation: hotspot-pulse 2.2s ease-in-out infinite;
+  left: 54%;
+  top: 48%;
+  width: clamp(36px, 5.2vh, 64px);
+  height: clamp(36px, 5.2vh, 64px);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
 }
 
-.earth-hotspot:hover .earth-hotspot-hint,
-.earth-hotspot:focus-visible .earth-hotspot-hint {
+.hint-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(170, 225, 255, 0.95);
+  box-shadow: 0 0 12px rgba(90, 180, 255, 0.7);
+  animation: hotspot-pulse 2.1s ease-out infinite;
+}
+
+.hint-ring-late {
+  animation-delay: 1.05s;
+}
+
+.hint-label {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  color: #f4fbff;
+  font-family: "Rubik", "Segoe UI", Arial, sans-serif;
+  font-size: clamp(11px, 1.5vh, 16px);
+  font-weight: 600;
+  text-shadow: 0 0 8px rgba(0, 20, 40, 0.9);
+}
+
+.earth-hotspot:hover .hint-ring,
+.earth-hotspot:focus-visible .hint-ring {
   border-color: #fff;
-  box-shadow: 0 0 14px rgba(160, 220, 255, 0.9);
 }
 
 .earth-hotspot:focus-visible {
@@ -126,8 +158,9 @@ html, body {
 }
 
 @keyframes hotspot-pulse {
-  0%, 100% { transform: scale(1); opacity: 0.55; }
-  50% { transform: scale(1.35); opacity: 1; }
+  0% { transform: scale(0.72); opacity: 0.95; }
+  70% { transform: scale(1.45); opacity: 0; }
+  100% { transform: scale(1.45); opacity: 0; }
 }
 
 .trajectory-stage {
@@ -135,12 +168,20 @@ html, body {
   z-index: 5;
   overflow: hidden;
   border-radius: 2px;
+  opacity: 0;
   background:
-    radial-gradient(circle at 28% 52%, rgba(40, 110, 190, 0.28), transparent 34%),
-    radial-gradient(circle at 78% 42%, rgba(180, 190, 210, 0.12), transparent 22%),
-    linear-gradient(180deg, rgba(3, 10, 24, 0.94), rgba(4, 14, 32, 0.96));
-  box-shadow: inset 0 0 0 1px rgba(120, 190, 255, 0.35);
+    radial-gradient(circle at 24% 48%, rgba(28, 78, 140, 0.55), transparent 38%),
+    radial-gradient(circle at 80% 36%, rgba(120, 130, 150, 0.18), transparent 24%),
+    linear-gradient(180deg, #030a18, #04101f);
+  box-shadow: inset 0 0 0 1px rgba(120, 190, 255, 0.28);
   cursor: pointer;
+  transition: opacity 0.55s ease;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 90%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 90%, transparent 100%);
+}
+
+.trajectory-stage.is-on {
+  opacity: 1;
 }
 
 .trajectory-stage[hidden] {
@@ -149,7 +190,6 @@ html, body {
 
 .trajectory-stage.is-fading {
   opacity: 0;
-  transition: opacity 0.45s ease;
 }
 
 #trajectory-svg {
