@@ -1,0 +1,319 @@
+@font-face {
+  font-family: "Rubik";
+  src: url("fonts/Rubik.ttf") format("truetype");
+  font-weight: 300 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  font-family: "Rubik", "Segoe UI", Arial, sans-serif;
+}
+
+.stage {
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000;
+  overflow: hidden;
+}
+
+.pano {
+  position: relative;
+  width: min(100vw, calc(100vh * 5760 / 1080));
+  aspect-ratio: 5760 / 1080;
+  overflow: hidden;
+  background: #000;
+}
+
+.pano-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+#gravity-video {
+  position: absolute;
+  left: calc(1238 / 5760 * 100%);
+  top: calc(398 / 1080 * 100%);
+  width: calc(372 / 5760 * 100%);
+  height: calc(482 / 1080 * 100%);
+  object-fit: cover;
+  display: block;
+  background: #07111e;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.screen-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+}
+
+.screen-layer[hidden] {
+  display: none;
+}
+
+.center-wall {
+  position: absolute;
+  left: calc(1920 / 5760 * 100%);
+  top: 0;
+  width: calc(1920 / 5760 * 100%);
+  height: 100%;
+}
+
+#opening-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center center;
+  background: #000;
+  display: none;
+}
+
+#opening-video.is-visible {
+  display: block;
+}
+
+.opening-idle {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse at center, rgba(0, 8, 20, 0.28) 0%, rgba(0, 8, 20, 0.08) 55%, transparent 75%);
+}
+
+.opening-idle[hidden],
+.opening-controls[hidden] {
+  display: none;
+}
+
+.play-opening {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7em;
+  border: 0;
+  background: transparent;
+  color: #f4f7fb;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 500;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85);
+}
+
+.play-opening-icon {
+  width: clamp(52px, 7.2vh, 92px);
+  height: clamp(52px, 7.2vh, 92px);
+  border-radius: 50%;
+  background: rgba(8, 18, 36, 0.72);
+  border: 2px solid rgba(255, 255, 255, 0.88);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  position: relative;
+}
+
+.play-opening-icon::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 54%;
+  transform: translate(-50%, -50%);
+  border-style: solid;
+  border-width: 0.42em 0 0.42em 0.72em;
+  border-color: transparent transparent transparent #fff;
+  font-size: clamp(18px, 2.6vh, 32px);
+}
+
+.play-opening-label {
+  font-size: clamp(14px, 2.1vh, 26px);
+  letter-spacing: 0.02em;
+}
+
+.play-opening:hover .play-opening-icon,
+.play-opening:focus-visible .play-opening-icon {
+  background: rgba(18, 42, 78, 0.88);
+}
+
+.play-opening:focus-visible,
+.opening-ctrl:focus-visible,
+.nav-btn:focus-visible,
+.music-toggle:focus-visible,
+.music-volume:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+.opening-controls {
+  position: absolute;
+  left: 50%;
+  bottom: 8.5%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: row;
+  gap: 10px;
+  z-index: 4;
+}
+
+.opening-ctrl {
+  font-family: inherit;
+  font-size: clamp(12px, 1.6vh, 18px);
+  font-weight: 500;
+  color: #f4f7fb;
+  background: rgba(6, 14, 28, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 999px;
+  padding: 0.35em 0.9em;
+  cursor: pointer;
+}
+
+.opening-ctrl:hover {
+  background: rgba(16, 36, 68, 0.88);
+}
+
+.bottom-dock {
+  position: absolute;
+  left: 50%;
+  bottom: 1.15%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  z-index: 20;
+  direction: ltr;
+}
+
+.music-control {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 7px 2px 3px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.28);
+}
+
+.music-toggle {
+  width: clamp(22px, 2.3vh, 28px);
+  height: clamp(22px, 2.3vh, 28px);
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.82);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.music-toggle:hover {
+  color: #fff;
+}
+
+.music-icon {
+  width: 70%;
+  height: 70%;
+  fill: currentColor;
+  display: block;
+}
+
+.music-icon-off {
+  display: none;
+}
+
+.music-control.is-off .music-icon-on {
+  display: none;
+}
+
+.music-control.is-off .music-icon-off {
+  display: block;
+}
+
+.music-volume {
+  -webkit-appearance: none;
+  appearance: none;
+  width: clamp(52px, 6.4vh, 78px);
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.28);
+  outline: none;
+  cursor: pointer;
+}
+
+.music-volume::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  border: 0;
+}
+
+.music-volume::-moz-range-thumb {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  border: 0;
+}
+
+.music-control.is-off .music-volume {
+  opacity: 0.45;
+}
+
+.screen-nav {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  direction: ltr;
+}
+
+.nav-btn {
+  width: clamp(22px, 2.3vh, 28px);
+  height: clamp(22px, 2.3vh, 28px);
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.32);
+  color: rgba(255, 255, 255, 0.78);
+  font-size: clamp(16px, 1.8vh, 22px);
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  font-family: inherit;
+}
+
+.nav-btn:hover:not(:disabled) {
+  background: rgba(0, 0, 0, 0.48);
+  color: #fff;
+}
+
+.nav-btn:disabled {
+  opacity: 0.22;
+  cursor: default;
+}
