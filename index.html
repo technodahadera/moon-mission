@@ -4,74 +4,78 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>משימת ירח – חלל אימרסיבי</title>
-  <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
-    html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: #000;
-    }
-    .stage {
-      width: 100vw;
-      height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #000;
-      overflow: hidden;
-    }
-    .pano {
-      position: relative;
-      width: min(100vw, calc(100vh * 5760 / 1080));
-      aspect-ratio: 5760 / 1080;
-      overflow: hidden;
-      background: #000;
-    }
-    .pano img {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      display: block;
-      user-select: none;
-      -webkit-user-drag: none;
-    }
-    .pano video {
-      position: absolute;
-      left: calc(1238 / 5760 * 100%);
-      top: calc(398 / 1080 * 100%);
-      width: calc(372 / 5760 * 100%);
-      height: calc(482 / 1080 * 100%);
-      object-fit: cover;
-      display: block;
-      background: #07111e;
-      pointer-events: none;
-    }
-  </style>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div class="stage">
-    <div class="pano">
-      <img src="space_room_5760x1080.png" alt="משימת ירח – חלל אימרסיבי" />
+    <div class="pano" id="pano">
+      <img class="pano-bg" src="space_room_5760x1080.png" alt="משימת ירח – חלל אימרסיבי" />
       <video id="gravity-video" autoplay loop muted playsinline preload="auto" src="gravity_training_loop.mp4"></video>
+
+      <!-- מסך 2: סרט הפתיחה על הקיר המרכזי -->
+      <section class="screen-layer" data-screen="opening" hidden>
+        <div class="center-wall" id="center-wall">
+          <video
+            id="opening-video"
+            playsinline
+            preload="auto"
+            src="opening_video.mp4"
+          ></video>
+
+          <div class="opening-idle" id="opening-idle">
+            <button type="button" class="play-opening" id="play-opening" aria-label="הפעלת סרט הפתיחה" title="הפעלת סרט הפתיחה">
+              <span class="play-opening-icon" aria-hidden="true"></span>
+              <span class="play-opening-label">הפעלת סרט הפתיחה</span>
+            </button>
+          </div>
+
+          <div class="opening-controls" id="opening-controls" hidden>
+            <button type="button" class="opening-ctrl" id="opening-pause" aria-label="השהיה" title="השהיה">השהיה</button>
+            <button type="button" class="opening-ctrl" id="opening-restart" aria-label="הפעלה מחדש" title="הפעלה מחדש">הפעלה מחדש</button>
+          </div>
+        </div>
+      </section>
+
+      <!--
+        להוספת מסך חדש:
+        1. הוסיפו כאן <section class="screen-layer" data-screen="שם-המסך" hidden> ... </section>
+        2. הוסיפו את אותו מזהה למערך SCREENS בקובץ app.js
+      -->
+
+      <div class="bottom-dock">
+        <div class="music-control" id="music-control">
+          <button type="button" class="music-toggle" id="music-toggle" aria-pressed="true" aria-label="כיבוי מוזיקת הרקע" title="כיבוי מוזיקת הרקע">
+            <svg class="music-icon music-icon-on" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a3.5 3.5 0 0 0-1.8-3.1v6.2A3.5 3.5 0 0 0 16.5 12zm-1.8-7.1v2.1a6 6 0 0 1 0 10.1v2.1a8 8 0 0 0 0-14.3z"/>
+            </svg>
+            <svg class="music-icon music-icon-off" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 9v6h4l5 4V5L8 9H4zm12.7 3 2.1-2.1-1.4-1.4L15.3 10.6 13.2 8.5l-1.4 1.4 2.1 2.1-2.1 2.1 1.4 1.4 2.1-2.1 2.1 2.1 1.4-1.4-2.1-2.1z"/>
+            </svg>
+          </button>
+          <input
+            type="range"
+            class="music-volume"
+            id="music-volume"
+            min="0"
+            max="100"
+            value="50"
+            dir="ltr"
+            aria-label="עוצמת מוזיקת הרקע"
+            title="עוצמת מוזיקת הרקע"
+          />
+        </div>
+        <nav class="screen-nav" aria-label="ניווט בין מסכים">
+          <button type="button" class="nav-btn nav-forward" id="nav-forward" aria-label="המסך הבא" title="המסך הבא">
+            <span aria-hidden="true">‹</span>
+          </button>
+          <button type="button" class="nav-btn nav-back" id="nav-back" aria-label="המסך הקודם" title="המסך הקודם">
+            <span aria-hidden="true">›</span>
+          </button>
+        </nav>
+      </div>
     </div>
   </div>
-  <script>
-    (function () {
-      var video = document.getElementById("gravity-video");
-      function nudge() {
-        var p = video.play();
-        if (p && p.catch) p.catch(function () {});
-      }
-      video.addEventListener("loadeddata", nudge);
-      document.addEventListener("click", nudge);
-      nudge();
-    })();
-  </script>
+  <script src="app.js"></script>
 </body>
 </html>
