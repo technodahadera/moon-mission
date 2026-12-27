@@ -17,7 +17,8 @@
    */
   var SCREENS = [
     { id: "home" },
-    { id: "opening" }
+    { id: "opening" },
+    { id: "missions" }
   ];
 
   var DEFAULT_MUSIC_VOLUME = 0.5;
