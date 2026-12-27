@@ -29,11 +29,6 @@
               <span class="play-opening-label">הפעלת סרט הפתיחה</span>
             </button>
           </div>
-
-          <div class="opening-controls" id="opening-controls" hidden>
-            <button type="button" class="opening-ctrl" id="opening-pause" aria-label="השהיה" title="השהיה">השהיה</button>
-            <button type="button" class="opening-ctrl" id="opening-restart" aria-label="הפעלה מחדש" title="הפעלה מחדש">הפעלה מחדש</button>
-          </div>
         </div>
       </section>
 
@@ -44,6 +39,21 @@
       -->
 
       <div class="bottom-dock">
+        <div class="opening-controls" id="opening-controls" hidden>
+          <button type="button" class="dock-btn" id="opening-pause" aria-label="השהיה" title="השהיה">
+            <svg class="dock-icon opening-icon-pause" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7 5h3.2v14H7V5zm6.8 0H17v14h-3.2V5z"/>
+            </svg>
+            <svg class="dock-icon opening-icon-play" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 5.5v13l11-6.5L8 5.5z"/>
+            </svg>
+          </button>
+          <button type="button" class="dock-btn" id="opening-restart" aria-label="הפעלה מחדש" title="הפעלה מחדש">
+            <svg class="dock-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 5V2L7.5 6.5 12 11V8a5 5 0 1 1-5 5H5a7 7 0 1 0 7-8z"/>
+            </svg>
+          </button>
+        </div>
         <div class="music-control" id="music-control">
           <button type="button" class="music-toggle" id="music-toggle" aria-pressed="true" aria-label="כיבוי מוזיקת הרקע" title="כיבוי מוזיקת הרקע">
             <svg class="music-icon music-icon-on" viewBox="0 0 24 24" aria-hidden="true">

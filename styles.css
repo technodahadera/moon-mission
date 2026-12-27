@@ -155,7 +155,7 @@ html, body {
 }
 
 .play-opening:focus-visible,
-.opening-ctrl:focus-visible,
+.dock-btn:focus-visible,
 .nav-btn:focus-visible,
 .music-toggle:focus-visible,
 .music-volume:focus-visible {
@@ -164,30 +164,50 @@ html, body {
 }
 
 .opening-controls {
-  position: absolute;
-  left: 50%;
-  bottom: 8.5%;
-  transform: translateX(-50%);
   display: flex;
   flex-direction: row;
-  gap: 10px;
-  z-index: 4;
-}
-
-.opening-ctrl {
-  font-family: inherit;
-  font-size: clamp(12px, 1.6vh, 18px);
-  font-weight: 500;
-  color: #f4f7fb;
-  background: rgba(6, 14, 28, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.45);
+  align-items: center;
+  gap: 6px;
+  padding: 2px 3px;
   border-radius: 999px;
-  padding: 0.35em 0.9em;
-  cursor: pointer;
+  background: rgba(0, 0, 0, 0.28);
 }
 
-.opening-ctrl:hover {
-  background: rgba(16, 36, 68, 0.88);
+.dock-btn {
+  width: clamp(22px, 2.3vh, 28px);
+  height: clamp(22px, 2.3vh, 28px);
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.82);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.dock-btn:hover {
+  color: #fff;
+}
+
+.dock-icon {
+  width: 70%;
+  height: 70%;
+  fill: currentColor;
+  display: block;
+}
+
+.opening-icon-play {
+  display: none;
+}
+
+#opening-pause.is-paused .opening-icon-pause {
+  display: none;
+}
+
+#opening-pause.is-paused .opening-icon-play {
+  display: block;
 }
 
 .bottom-dock {
