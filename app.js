@@ -88,6 +88,9 @@
     if (leaving === "opening") {
       resetOpeningVideo();
     }
+    if (leaving === "missions" && window.MoonTrajectory) {
+      window.MoonTrajectory.stop();
+    }
     showScreenLayers();
     updateNav();
     if (currentScreen().id === "opening") {
@@ -433,6 +436,8 @@
 
   document.addEventListener("pointerdown", markInteraction);
   document.addEventListener("keydown", markInteraction);
+
+  if (window.MoonTrajectory) window.MoonTrajectory.bind();
 
   showScreenLayers();
   updateNav();

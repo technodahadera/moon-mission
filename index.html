@@ -32,7 +32,24 @@
         </div>
       </section>
 
-      <section class="screen-layer missions-layer" data-screen="missions" hidden></section>
+      <section class="screen-layer missions-layer" data-screen="missions" hidden>
+        <button
+          type="button"
+          class="earth-hotspot"
+          id="earth-hotspot"
+          aria-label="הפעלת מסלול מכדור הארץ לירח"
+          title="הפעלת מסלול מכדור הארץ לירח"
+        >
+          <span class="earth-hotspot-hint" aria-hidden="true">
+            <span class="hint-ring"></span>
+            <span class="hint-ring hint-ring-late"></span>
+            <span class="hint-label">גע</span>
+          </span>
+        </button>
+        <div class="trajectory-stage" id="trajectory-stage" hidden>
+          <svg id="trajectory-svg" viewBox="0 0 752 292" role="img" aria-label="מסלול שמינייה מכדור הארץ סביב הירח ובחזרה"></svg>
+        </div>
+      </section>
 
       <!--
         להוספת מסך חדש:
@@ -88,6 +105,7 @@
       </div>
     </div>
   </div>
+  <script src="trajectory.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
