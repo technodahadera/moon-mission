@@ -1,13 +1,16 @@
 (function (global) {
   "use strict";
 
-  var DURATION_MS = 12500;
+  var FLIGHT_MS = 13200;
+  var HOLD_MS = 1600;
   var FADE_MS = 550;
 
-  var EARTH = { x: 168, y: 142, r: 46 };
-  var EARTH_ORBIT = 72;
-  var MOON = { x: 598, y: 118, r: 24 };
-  var MOON_ORBIT = 40;
+  var EARTH = { x: 188, y: 150, r: 40 };
+  var EARTH_ORBIT = 58;
+  var MOON = { x: 598, y: 150, r: 22 };
+  var FLYBY = 42;
+  var MOON_IN = Math.PI / 2 + 0.25;
+  var MOON_OUT = -Math.PI / 2 - 0.28;
 
   var stage = null;
   var svg = null;
@@ -15,12 +18,13 @@
   var rafId = 0;
   var fadeTimer = 0;
   var fadeInTimer = 0;
+  var holdTimer = 0;
   var startedAt = 0;
   var playing = false;
   var pathPoints = [];
   var pathLengths = [];
   var totalLength = 0;
-  var phaseEnds = [0, 0, 0, 0];
+  var phaseEnds = [0, 0, 0, 0, 0];
 
   function el(name, attrs) {
     var node = document.createElementNS("http://www.w3.org/2000/svg", name);
@@ -61,61 +65,75 @@
     }
   }
 
+  function clockwiseTangent(theta) {
+    return [Math.sin(theta), Math.cos(theta)];
+  }
+
   function buildPath() {
     pathPoints = [];
     pathLengths = [];
     totalLength = 0;
 
-    // Clockwise parking orbit. At the top, clockwise motion heads right, toward the Moon.
-    var joinTheta = Math.PI / 2;
+    // Counterclockwise Earth orbit. At the bottom, that motion heads right, toward the Moon.
+    var joinTheta = -Math.PI / 2;
     var join = orbitPoint(EARTH, EARTH_ORBIT, joinTheta);
-    var joinTangent = [1, 0];
 
     var launch = [
-      EARTH.x + EARTH.r * Math.cos(-0.35),
-      EARTH.y - EARTH.r * Math.sin(-0.35)
+      EARTH.x + EARTH.r * Math.cos(-2.35),
+      EARTH.y - EARTH.r * Math.sin(-2.35)
     ];
     addPoint(launch[0], launch[1]);
     cubic(
       launch,
-      [launch[0] + 28, launch[1] - 8],
-      [join[0] - 36, join[1]],
+      [launch[0] - 16, launch[1] + 16],
+      [join[0] - 40, join[1]],
       join,
       28
     );
     phaseEnds[0] = totalLength;
 
-    // One clean clockwise orbit, returning to the top heading right.
     var steps = 96;
     for (var i = 1; i <= steps; i++) {
-      var theta = joinTheta - (i / steps) * Math.PI * 2;
+      var theta = joinTheta + (i / steps) * Math.PI * 2;
       var p = orbitPoint(EARTH, EARTH_ORBIT, theta);
       addPoint(p[0], p[1]);
     }
     phaseEnds[1] = totalLength;
 
-    // Tangential departure into a transfer arc, arriving tangent to lunar orbit.
-    // Arrive at the top of the lunar orbit, where clockwise motion also heads right.
-    var entryTheta = Math.PI / 2;
-    var entry = orbitPoint(MOON, MOON_ORBIT, entryTheta);
-    var depart = orbitPoint(EARTH, EARTH_ORBIT, joinTheta);
+    // Outbound leg: leave the bottom of Earth orbit, cross the Earth-Moon line,
+    // and arrive on the Moon's leading side, heading into a clockwise far-side swing.
+    var moonIn = orbitPoint(MOON, FLYBY, MOON_IN);
+    var inTangent = clockwiseTangent(MOON_IN);
     cubic(
-      depart,
-      [depart[0] + 170, depart[1] - 8],
-      [entry[0] - 170, entry[1] - 8],
-      entry,
+      join,
+      [join[0] + 175, join[1] + 18],
+      [moonIn[0] - inTangent[0] * 86, moonIn[1] - inTangent[1] * 86],
+      moonIn,
       80
     );
     phaseEnds[2] = totalLength;
 
-    // Smooth entry, then a little more than one lunar orbit.
-    var moonSteps = 78;
+    // Clockwise swing around the far side. Opposite sense to the Earth orbit.
+    var moonSteps = 56;
     for (var m = 1; m <= moonSteps; m++) {
-      var mt = entryTheta - (m / moonSteps) * Math.PI * 2.15;
-      var mp = orbitPoint(MOON, MOON_ORBIT, mt);
+      var mt = MOON_IN + (MOON_OUT - MOON_IN) * (m / moonSteps);
+      var mp = orbitPoint(MOON, FLYBY, mt);
       addPoint(mp[0], mp[1]);
     }
     phaseEnds[3] = totalLength;
+
+    // Return leg crosses the outbound leg closer to the Moon and comes back to Earth.
+    var moonOut = orbitPoint(MOON, FLYBY, MOON_OUT);
+    var outTangent = clockwiseTangent(MOON_OUT);
+    var earthTop = orbitPoint(EARTH, EARTH_ORBIT, Math.PI / 2);
+    cubic(
+      moonOut,
+      [moonOut[0] + outTangent[0] * 78, moonOut[1] + outTangent[1] * 78],
+      [earthTop[0] + 200, earthTop[1]],
+      earthTop,
+      80
+    );
+    phaseEnds[4] = totalLength;
   }
 
   function pointAt(distance) {
@@ -282,18 +300,19 @@
     }));
     svg.appendChild(craft);
 
-    svg.appendChild(label("כדור הארץ", EARTH.x, 246, 22));
-    svg.appendChild(label("הירח", MOON.x, 196, 22));
-    var phase = label("שיגור", 380, 32, 28);
+    svg.appendChild(label("כדור הארץ", 78, 168, 22));
+    svg.appendChild(label("הירח", 698, 168, 22));
+    var phase = label("שיגור מכדור הארץ", 376, 30, 26);
     phase.setAttribute("id", "trajectory-phase");
     svg.appendChild(phase);
   }
 
   function phaseName(distance) {
-    if (distance < phaseEnds[0]) return "שיגור";
+    if (distance < phaseEnds[0]) return "שיגור מכדור הארץ";
     if (distance < phaseEnds[1]) return "מסלול סביב כדור הארץ";
-    if (distance < phaseEnds[2]) return "מסלול אל הירח";
-    return "מסלול סביב הירח";
+    if (distance < phaseEnds[2]) return "בדרך אל הירח";
+    if (distance < phaseEnds[3]) return "הקפת הירח";
+    return "חזרה לכדור הארץ";
   }
 
   function render(progress) {
@@ -327,6 +346,10 @@
       clearTimeout(fadeInTimer);
       fadeInTimer = 0;
     }
+    if (holdTimer) {
+      clearTimeout(holdTimer);
+      holdTimer = 0;
+    }
   }
 
   function hide() {
@@ -348,10 +371,11 @@
 
   function tick(now) {
     if (!playing) return;
-    var progress = (now - startedAt) / DURATION_MS;
+    var progress = (now - startedAt) / FLIGHT_MS;
     if (progress >= 1) {
       render(1);
-      finish();
+      playing = false;
+      holdTimer = setTimeout(finish, HOLD_MS);
       return;
     }
     render(progress);
