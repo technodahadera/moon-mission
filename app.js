@@ -107,7 +107,7 @@
     openingVideo.classList.remove("is-visible");
     openingIdle.hidden = false;
     openingControls.hidden = true;
-    pauseOpeningBtn.textContent = "השהיה";
+    pauseOpeningBtn.classList.remove("is-paused");
     pauseOpeningBtn.setAttribute("aria-label", "השהיה");
     pauseOpeningBtn.setAttribute("title", "השהיה");
   }
@@ -117,11 +117,11 @@
     openingIdle.hidden = true;
     openingControls.hidden = false;
     if (paused) {
-      pauseOpeningBtn.textContent = "המשך";
+      pauseOpeningBtn.classList.add("is-paused");
       pauseOpeningBtn.setAttribute("aria-label", "המשך");
       pauseOpeningBtn.setAttribute("title", "המשך");
     } else {
-      pauseOpeningBtn.textContent = "השהיה";
+      pauseOpeningBtn.classList.remove("is-paused");
       pauseOpeningBtn.setAttribute("aria-label", "השהיה");
       pauseOpeningBtn.setAttribute("title", "השהיה");
     }
