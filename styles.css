@@ -84,6 +84,81 @@ html, body {
   background: transparent;
 }
 
+.earth-hotspot,
+.trajectory-stage {
+  position: absolute;
+  left: calc(2442 / 5760 * 100%);
+  top: calc(208 / 1080 * 100%);
+  width: calc(760 / 5760 * 100%);
+  height: calc(306 / 1080 * 100%);
+}
+
+.earth-hotspot {
+  pointer-events: auto;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  z-index: 4;
+}
+
+.earth-hotspot-hint {
+  position: absolute;
+  right: 4.5%;
+  bottom: 8%;
+  width: clamp(10px, 1.6vh, 18px);
+  height: clamp(10px, 1.6vh, 18px);
+  border-radius: 50%;
+  border: 2px solid rgba(140, 210, 255, 0.85);
+  box-shadow: 0 0 10px rgba(90, 180, 255, 0.55);
+  animation: hotspot-pulse 2.2s ease-in-out infinite;
+}
+
+.earth-hotspot:hover .earth-hotspot-hint,
+.earth-hotspot:focus-visible .earth-hotspot-hint {
+  border-color: #fff;
+  box-shadow: 0 0 14px rgba(160, 220, 255, 0.9);
+}
+
+.earth-hotspot:focus-visible {
+  outline: 2px solid rgba(180, 220, 255, 0.9);
+  outline-offset: 2px;
+}
+
+@keyframes hotspot-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.55; }
+  50% { transform: scale(1.35); opacity: 1; }
+}
+
+.trajectory-stage {
+  pointer-events: auto;
+  z-index: 5;
+  overflow: hidden;
+  border-radius: 2px;
+  background:
+    radial-gradient(circle at 28% 52%, rgba(40, 110, 190, 0.28), transparent 34%),
+    radial-gradient(circle at 78% 42%, rgba(180, 190, 210, 0.12), transparent 22%),
+    linear-gradient(180deg, rgba(3, 10, 24, 0.94), rgba(4, 14, 32, 0.96));
+  box-shadow: inset 0 0 0 1px rgba(120, 190, 255, 0.35);
+  cursor: pointer;
+}
+
+.trajectory-stage[hidden] {
+  display: none;
+}
+
+.trajectory-stage.is-fading {
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+
+#trajectory-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  font-family: "Rubik", "Segoe UI", Arial, sans-serif;
+}
+
 .center-wall {
   position: absolute;
   left: calc(1920 / 5760 * 100%);
